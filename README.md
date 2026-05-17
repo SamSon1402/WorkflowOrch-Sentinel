@@ -106,4 +106,4 @@ pnpm install && pnpm dev
 - **Drift score is its own concern**: it's tempting to bury this in the executor. Pulled out because the threshold and the model used to score it are the two knobs that move the needle on cost-per-run.
 - **Idempotency on PO external_id**: customer ERPs retry their webhooks. Without this, you double-order. Cheap to add, painful to retrofit.
 
-— Sam (sameer.mavle@gmail.com · github.com/SamSon1402)
+— Sameer ( · github.com/SamSon1402)
