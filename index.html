@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WorkflowOrch-Sentinel — Browser RPA at Scale | Rivulo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #f59e0b;
+            --primary-glow: rgba(245, 158, 11, 0.4);
+            --secondary: #f97316;
+            --accent: #f43f5e;
+            --info: #06b6d4;
+            --success: #10b981;
+            --warning: #eab308;
+            --danger: #ef4444;
+            --bg-dark: #0a0a0f;
+            --bg-card: #14141f;
+            --bg-elevated: #1f1f2e;
+            --text-primary: #fafafa;
+            --text-secondary: #a1a1aa;
+            --text-muted: #71717a;
+            --border: #3f3f46;
+            --orch-gradient: linear-gradient(135deg, #f59e0b 0%, #f97316 50%, #f43f5e 100%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Sora', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            background-image:
+                radial-gradient(ellipse at 0% 0%, rgba(245, 158, 11, 0.10) 0%, transparent 50%),
+                radial-gradient(ellipse at 100% 100%, rgba(244, 63, 94, 0.10) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(249, 115, 22, 0.04) 0%, transparent 70%);
+        }
+
+        .header {
+            background: linear-gradient(180deg, rgba(245, 158, 11, 0.06) 0%, transparent 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 0.75rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+
+        .header-content {
+            max-width: 1900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo { display: flex; align-items: center; gap: 0.75rem; }
+
+        .logo-icon {
+            width: 46px;
+            height: 46px;
+            background: var(--orch-gradient);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            position: relative;
+        }
+
+        .logo-icon::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            background: var(--orch-gradient);
+            border-radius: 14px;
+            z-index: -1;
+            opacity: 0.5;
+            filter: blur(8px);
+        }
+
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: var(--orch-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-subtitle {
+            font-size: 0.6rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-weight: 500;
+        }
+
+        .header-badges { display: flex; gap: 0.4rem; }
+
+        .badge {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 0.35rem 0.7rem;
+            border-radius: 6px;
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .badge.live {
+            background: rgba(245, 158, 11, 0.15);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .badge.live::before {
+            content: '';
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background: var(--primary);
+            border-radius: 50%;
+            margin-right: 5px;
+            animation: livePulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes livePulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--primary-glow); }
+            50% { opacity: 0.6; box-shadow: 0 0 0 8px transparent; }
+        }
+
+        .main { max-width: 1900px; margin: 0 auto; padding: 1.5rem 2rem; }
+
+        .hero { text-align: center; margin-bottom: 1.5rem; }
+
+        .hero h1 {
+            font-size: 2.4rem;
+            font-weight: 800;
+            margin-bottom: 0.4rem;
+            background: var(--orch-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p { color: var(--text-secondary); font-size: 1rem; }
+
+        .top-stats {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 0.85rem 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--orch-gradient);
+        }
+
+        .stat-card.success::before { background: var(--success); }
+        .stat-card.warn::before { background: var(--warning); }
+        .stat-card.danger::before { background: var(--danger); }
+        .stat-card.info::before { background: var(--info); }
+
+        .stat-card-label {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.4rem;
+        }
+
+        .stat-card-value {
+            font-size: 1.6rem;
+            font-weight: 800;
+            font-family: 'Fira Code', monospace;
+            color: var(--primary);
+        }
+
+        .stat-card.success .stat-card-value { color: var(--success); }
+        .stat-card.warn .stat-card-value { color: var(--warning); }
+        .stat-card.danger .stat-card-value { color: var(--danger); }
+        .stat-card.info .stat-card-value { color: var(--info); }
+
+        .stat-card-sub {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 1.25rem;
+        }
+
+        @media (max-width: 1300px) {
+            .workspace { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(180deg, rgba(31, 31, 46, 0.6) 0%, transparent 100%);
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-body { padding: 1.25rem; }
+
+        /* Portal grid */
+        .portal-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        @media (max-width: 1100px) {
+            .portal-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        .portal-card {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 0.9rem;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .portal-card.running {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.2);
+        }
+
+        .portal-card.success { border-color: var(--success); }
+        .portal-card.retrying { border-color: var(--warning); }
+        .portal-card.blocked { border-color: var(--danger); }
+
+        .portal-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.6rem;
+        }
+
+        .portal-name {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .portal-url {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            font-family: 'Fira Code', monospace;
+            margin-top: 0.1rem;
+        }
+
+        .portal-status {
+            font-size: 0.6rem;
+            font-weight: 700;
+            padding: 0.15rem 0.45rem;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .status-idle {
+            background: var(--bg-dark);
+            color: var(--text-muted);
+        }
+        .status-running {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--primary);
+        }
+        .status-running::before {
+            content: '';
+            display: inline-block;
+            width: 5px;
+            height: 5px;
+            background: var(--primary);
+            border-radius: 50%;
+            margin-right: 4px;
+            animation: livePulse 1s infinite;
+        }
+        .status-success {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+        .status-retrying {
+            background: rgba(234, 179, 8, 0.2);
+            color: var(--warning);
+        }
+        .status-blocked {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+        }
+
+        .portal-step {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            min-height: 1.2em;
+        }
+
+        .portal-progress {
+            height: 4px;
+            background: var(--bg-dark);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-bottom: 0.5rem;
+        }
+
+        .portal-progress-bar {
+            height: 100%;
+            background: var(--orch-gradient);
+            border-radius: 2px;
+            transition: width 0.5s ease;
+        }
+
+        .portal-card.success .portal-progress-bar { background: var(--success); }
+        .portal-card.retrying .portal-progress-bar { background: var(--warning); }
+        .portal-card.blocked .portal-progress-bar { background: var(--danger); }
+
+        .portal-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.6rem;
+            font-family: 'Fira Code', monospace;
+            color: var(--text-muted);
+        }
+
+        .portal-meta-item { display: flex; gap: 0.25rem; align-items: center; }
+
+        .portal-meta-value { color: var(--text-secondary); }
+        .portal-card.retrying .portal-meta-value.retries { color: var(--warning); }
+        .portal-card.blocked .portal-meta-value.retries { color: var(--danger); }
+
+        /* Drift bar */
+        .drift-section {
+            background: var(--bg-elevated);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .drift-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .drift-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .drift-bars {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 0.5rem;
+        }
+
+        .drift-bar-wrap {
+            text-align: center;
+        }
+
+        .drift-bar {
+            height: 60px;
+            background: var(--bg-dark);
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 0.3rem;
+        }
+
+        .drift-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--success);
+            transition: all 0.5s;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .drift-fill.warn { background: var(--warning); }
+        .drift-fill.danger { background: var(--danger); }
+
+        .drift-label {
+            font-size: 0.55rem;
+            color: var(--text-muted);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .drift-value {
+            font-size: 0.6rem;
+            color: var(--text-secondary);
+            font-family: 'Fira Code', monospace;
+            font-weight: 600;
+        }
+
+        /* Event stream */
+        .event-stream {
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .event-item {
+            display: flex;
+            gap: 0.6rem;
+            padding: 0.55rem 0.75rem;
+            background: var(--bg-elevated);
+            border-radius: 8px;
+            margin-bottom: 0.4rem;
+            border-left: 3px solid var(--info);
+            animation: slideIn 0.3s ease;
+            font-size: 0.75rem;
+        }
+
+        .event-item.warn { border-left-color: var(--warning); }
+        .event-item.danger { border-left-color: var(--danger); }
+        .event-item.success { border-left-color: var(--success); }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-8px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .event-time {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            min-width: 50px;
+        }
+
+        .event-portal {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.65rem;
+            color: var(--primary);
+            min-width: 90px;
+            font-weight: 600;
+        }
+
+        .event-message {
+            flex: 1;
+            color: var(--text-secondary);
+        }
+
+        .event-item.warn .event-portal { color: var(--warning); }
+        .event-item.danger .event-portal { color: var(--danger); }
+        .event-item.success .event-portal { color: var(--success); }
+
+        /* Sidebar */
+        .sidebar { display: flex; flex-direction: column; gap: 1rem; }
+
+        /* Model routing */
+        .routing-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .routing-row {
+            background: var(--bg-elevated);
+            border-radius: 8px;
+            padding: 0.6rem 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .routing-model {
+            font-size: 0.75rem;
+            font-weight: 600;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .routing-usage {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .routing-bar-wrap {
+            width: 70px;
+            height: 6px;
+            background: var(--bg-dark);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .routing-bar {
+            height: 100%;
+            background: var(--orch-gradient);
+            border-radius: 3px;
+            transition: width 0.5s;
+        }
+
+        .routing-count {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            font-family: 'Fira Code', monospace;
+            min-width: 35px;
+            text-align: right;
+        }
+
+        .routing-cost {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            font-family: 'Fira Code', monospace;
+            margin-top: 0.2rem;
+        }
+
+        .routing-row-content { flex: 1; }
+
+        /* Exception breakdown */
+        .exception-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .exception-row {
+            display: grid;
+            grid-template-columns: 110px 1fr 36px;
+            gap: 0.5rem;
+            align-items: center;
+            font-size: 0.7rem;
+        }
+
+        .exception-name {
+            color: var(--text-secondary);
+        }
+
+        .exception-bar-wrap {
+            height: 14px;
+            background: var(--bg-elevated);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .exception-bar {
+            height: 100%;
+            background: var(--orch-gradient);
+            border-radius: 4px;
+            transition: width 0.5s;
+        }
+
+        .exception-bar.auto { background: var(--success); }
+        .exception-bar.escalated { background: var(--danger); }
+
+        .exception-count {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.7rem;
+            color: var(--text-primary);
+            text-align: right;
+            font-weight: 600;
+        }
+
+        /* Cost meter */
+        .cost-section {
+            background: var(--bg-elevated);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        .cost-display {
+            text-align: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .cost-value {
+            font-size: 2rem;
+            font-weight: 800;
+            font-family: 'Fira Code', monospace;
+            background: var(--orch-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .cost-label {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 0.25rem;
+        }
+
+        .cost-bars {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 2px;
+            height: 30px;
+        }
+
+        .cost-bar {
+            background: var(--bg-dark);
+            border-radius: 2px;
+            transition: all 0.3s;
+        }
+
+        .cost-bar.active {
+            background: var(--orch-gradient);
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .control-btn {
+            flex: 1;
+            padding: 0.7rem;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: 'Sora', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .control-btn:hover {
+            border-color: var(--primary);
+            background: rgba(245, 158, 11, 0.1);
+        }
+
+        .control-btn.active {
+            border-color: var(--primary);
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--primary);
+        }
+
+        /* Loading overlay */
+        .processing-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 10, 15, 0.97);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .processing-overlay.active { display: flex; }
+
+        .orch-anim {
+            width: 130px;
+            height: 130px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+            margin-bottom: 2rem;
+        }
+
+        .orch-patch {
+            background: var(--primary);
+            border-radius: 4px;
+            animation: orchPulse 1.5s ease-in-out infinite;
+        }
+
+        .orch-patch:nth-child(2) { animation-delay: 0.1s; background: var(--secondary); }
+        .orch-patch:nth-child(3) { animation-delay: 0.2s; }
+        .orch-patch:nth-child(4) { animation-delay: 0.3s; background: var(--accent); }
+        .orch-patch:nth-child(5) { animation-delay: 0.4s; background: var(--secondary); }
+        .orch-patch:nth-child(6) { animation-delay: 0.5s; }
+        .orch-patch:nth-child(7) { animation-delay: 0.6s; background: var(--accent); }
+        .orch-patch:nth-child(8) { animation-delay: 0.7s; }
+        .orch-patch:nth-child(9) { animation-delay: 0.8s; }
+        .orch-patch:nth-child(10) { animation-delay: 0.9s; background: var(--secondary); }
+        .orch-patch:nth-child(11) { animation-delay: 1s; }
+        .orch-patch:nth-child(12) { animation-delay: 1.1s; background: var(--accent); }
+        .orch-patch:nth-child(13) { animation-delay: 1.2s; background: var(--accent); }
+        .orch-patch:nth-child(14) { animation-delay: 1.3s; }
+        .orch-patch:nth-child(15) { animation-delay: 1.4s; background: var(--secondary); }
+        .orch-patch:nth-child(16) { animation-delay: 1.5s; }
+
+        @keyframes orchPulse {
+            0%, 100% { opacity: 0.3; transform: scale(0.9); }
+            50% { opacity: 1; transform: scale(1); }
+        }
+
+        .processing-text { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .processing-stage {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+            font-family: 'Fira Code', monospace;
+        }
+        .processing-progress {
+            width: 280px;
+            height: 5px;
+            background: var(--bg-elevated);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .processing-bar {
+            height: 100%;
+            background: var(--orch-gradient);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 0.85rem 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.6);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+        }
+
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast-icon { font-size: 1.3rem; }
+        .toast-title { font-size: 0.85rem; font-weight: 600; }
+        .toast-message { font-size: 0.7rem; color: var(--text-muted); }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">🛰️</div>
+                <div>
+                    <div class="logo-text">WorkflowOrch-Sentinel</div>
+                    <div class="logo-subtitle">Rivulo · Browser RPA Orchestrator</div>
+                </div>
+            </div>
+            <div class="header-badges">
+                <span class="badge live">● Orchestrating</span>
+                <span class="badge">8 portals</span>
+                <span class="badge">Multi-model routing</span>
+                <span class="badge">Drift-aware</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="hero">
+            <h1>🛰️ 8 Supplier Portals. £40K/month. Zero Tickets.</h1>
+            <p>Parallel browser workflow orchestration with retry, drift detection, and adaptive model routing.</p>
+        </div>
+
+        <div class="top-stats">
+            <div class="stat-card success">
+                <div class="stat-card-label">PO Success Rate</div>
+                <div class="stat-card-value" id="successRate">—</div>
+                <div class="stat-card-sub" id="successSub">awaiting start</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-label">Spend Processed</div>
+                <div class="stat-card-value" id="spendValue">£0</div>
+                <div class="stat-card-sub" id="spendSub">this session</div>
+            </div>
+            <div class="stat-card warn">
+                <div class="stat-card-label">Avg Retries / PO</div>
+                <div class="stat-card-value" id="retryAvg">—</div>
+                <div class="stat-card-sub">across 8 portals</div>
+            </div>
+            <div class="stat-card info">
+                <div class="stat-card-label">Auto-Resolved</div>
+                <div class="stat-card-value" id="autoRes">—</div>
+                <div class="stat-card-sub">no human needed</div>
+            </div>
+            <div class="stat-card danger">
+                <div class="stat-card-label">Escalated</div>
+                <div class="stat-card-value" id="escalated">—</div>
+                <div class="stat-card-sub">queued for ops</div>
+            </div>
+        </div>
+
+        <div class="workspace">
+            <div>
+                <div class="card" style="margin-bottom: 1rem;">
+                    <div class="card-header">
+                        <h3 class="card-title">🌐 Active Portal Workflows</h3>
+                        <span style="font-size: 0.7rem; color: var(--text-muted); font-family: 'Fira Code';" id="portalCount">8 portals · 0 active</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="portal-grid" id="portalGrid"></div>
+
+                        <div class="controls">
+                            <button class="control-btn" id="startBtn" onclick="toggleOrch()">
+                                <span id="startIcon">▶️</span>
+                                <span id="startText">Start Orchestrator</span>
+                            </button>
+                            <button class="control-btn" onclick="injectChaos()">⚡ Inject Layout Drift</button>
+                            <button class="control-btn" onclick="resetOrch()">🔄 Reset</button>
+                        </div>
+
+                        <div class="drift-section">
+                            <div class="drift-header">
+                                <span class="drift-title">🎯 Per-Portal DOM Drift Score</span>
+                                <span style="font-size: 0.65rem; color: var(--text-muted); font-family: 'Fira Code';">lower is better · drift &gt; 70% → re-anchor</span>
+                            </div>
+                            <div class="drift-bars" id="driftBars"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">📡 Event Stream</h3>
+                        <span style="font-size: 0.65rem; color: var(--text-muted);" id="eventCount">0 events</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="event-stream" id="eventStream">
+                            <div style="color: var(--text-muted); font-size: 0.8rem; text-align: center; padding: 1.5rem;">
+                                Start the orchestrator to see live events
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">🧠 Model Routing</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="routing-list" id="routingList"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">💰 Token & Cost Telemetry</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="cost-section">
+                            <div class="cost-display">
+                                <div class="cost-value" id="costValue">$0.00</div>
+                                <div class="cost-label">Compute Cost · Session</div>
+                            </div>
+                            <div class="cost-bars" id="costBars"></div>
+                            <div style="display: flex; justify-content: space-between; font-size: 0.6rem; color: var(--text-muted); font-family: 'Fira Code'; margin-top: 0.5rem;">
+                                <span id="tokensIn">tokens in: 0</span>
+                                <span id="tokensOut">tokens out: 0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">⚠️ Exceptions by Type</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="exception-bars" id="exceptionBars"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="processing-overlay" id="processingOverlay">
+        <div class="orch-anim">
+            <div class="orch-patch"></div><div class="orch-patch"></div><div class="orch-patch"></div><div class="orch-patch"></div>
+            <div class="orch-patch"></div><div class="orch-patch"></div><div class="orch-patch"></div><div class="orch-patch"></div>
+            <div class="orch-patch"></div><div class="orch-patch"></div><div class="orch-patch"></div><div class="orch-patch"></div>
+            <div class="orch-patch"></div><div class="orch-patch"></div><div class="orch-patch"></div><div class="orch-patch"></div>
+        </div>
+        <div class="processing-text">Spinning up orchestrator...</div>
+        <div class="processing-stage" id="processingStage">Loading worker pool...</div>
+        <div class="processing-progress">
+            <div class="processing-bar" id="processingBar"></div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">
+        <span class="toast-icon">✅</span>
+        <div class="toast-content">
+            <div class="toast-title" id="toastTitle">Ready</div>
+            <div class="toast-message" id="toastMessage">Orchestrator online</div>
+        </div>
+    </div>
+
+    <script>
+        const portals = [
+            { id: 'brammer',     name: 'Brammer',      url: 'orders.brammer.co.uk',     po: 'BR-04471', amount: 1240 },
+            { id: 'howden',      name: 'Howden Group', url: 'b2b.howden.com',           po: 'HW-22910', amount: 3680 },
+            { id: 'rs',          name: 'RS Components',url: 'rs-online.com/trade',      po: 'RS-99812', amount: 920  },
+            { id: 'cromwell',    name: 'Cromwell',     url: 'cromwell.co.uk/portal',    po: 'CW-00451', amount: 2150 },
+            { id: 'msc',         name: 'MSC Direct',   url: 'mscdirect.eu/orders',      po: 'MS-78124', amount: 4710 },
+            { id: 'edmundson',   name: 'Edmundson',    url: 'edmundson-trade.co.uk',    po: 'ED-12834', amount: 1820 },
+            { id: 'rexel',       name: 'Rexel UK',     url: 'rexel.co.uk/trade',        po: 'RX-55981', amount: 3290 },
+            { id: 'tradeline',   name: 'Tradeline',    url: 'tradeline.io/portal',      po: 'TL-77244', amount: 1450 }
+        ];
+
+        const stepSeq = [
+            'Authenticating session...',
+            'Navigating to /orders/new',
+            'Filling PO header fields',
+            'Adding line items',
+            'Setting delivery date',
+            'Validating against PO doc',
+            'Submitting order',
+            'Confirming acknowledgement'
+        ];
+
+        const models = [
+            { name: 'haiku-vision',   role: 'element detection',    cost: 0.0008, calls: 0 },
+            { name: 'sonnet-4.5',     role: 'action reasoning',     cost: 0.012,  calls: 0 },
+            { name: 'opus-4.7',       role: 'exception recovery',   cost: 0.045,  calls: 0 },
+            { name: 'local-sLM',      role: 'drift classification', cost: 0.0001, calls: 0 }
+        ];
+
+        const exceptionTypes = [
+            { name: 'Layout drift',  count: 0, severity: 'auto' },
+            { name: 'Captcha',       count: 0, severity: 'escalated' },
+            { name: 'Login expired', count: 0, severity: 'auto' },
+            { name: 'Popup / modal', count: 0, severity: 'auto' },
+            { name: 'Rate limit',    count: 0, severity: 'auto' },
+            { name: 'Unknown DOM',   count: 0, severity: 'escalated' }
+        ];
+
+        const portalState = {};
+        portals.forEach(p => {
+            portalState[p.id] = {
+                status: 'idle',
+                stepIdx: 0,
+                retries: 0,
+                drift: Math.floor(Math.random() * 25),
+                processed: false,
+                startedAt: null
+            };
+        });
+
+        let isRunning = false;
+        let orchTimer = null;
+        let totalSpend = 0;
+        let totalEvents = 0;
+        let totalAuto = 0;
+        let totalEscalated = 0;
+        let totalRetries = 0;
+        let totalCompleted = 0;
+        let tokensIn = 0;
+        let tokensOut = 0;
+        let cost = 0;
+
+        function init() {
+            renderPortalGrid();
+            renderDriftBars();
+            renderRouting();
+            renderExceptions();
+            renderCostBars();
+        }
+
+        function renderPortalGrid() {
+            const grid = document.getElementById('portalGrid');
+            grid.innerHTML = portals.map(p => `
+                <div class="portal-card" id="portal-${p.id}">
+                    <div class="portal-header-row">
+                        <div>
+                            <div class="portal-name">${p.name}</div>
+                            <div class="portal-url">${p.url}</div>
+                        </div>
+                        <span class="portal-status status-idle" id="status-${p.id}">idle</span>
+                    </div>
+                    <div class="portal-step" id="step-${p.id}">PO ${p.po} · £${p.amount} · awaiting</div>
+                    <div class="portal-progress">
+                        <div class="portal-progress-bar" id="prog-${p.id}" style="width: 0%"></div>
+                    </div>
+                    <div class="portal-meta">
+                        <div class="portal-meta-item">
+                            ↻ <span class="portal-meta-value retries" id="retries-${p.id}">0</span>
+                        </div>
+                        <div class="portal-meta-item">
+                            ⏱ <span class="portal-meta-value" id="time-${p.id}">0s</span>
+                        </div>
+                        <div class="portal-meta-item">
+                            🎯 <span class="portal-meta-value" id="drift-${p.id}">${portalState[p.id].drift}%</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderDriftBars() {
+            const wrap = document.getElementById('driftBars');
+            wrap.innerHTML = portals.map(p => {
+                const d = portalState[p.id].drift;
+                const cls = d > 70 ? 'danger' : d > 40 ? 'warn' : '';
+                return `
+                    <div class="drift-bar-wrap">
+                        <div class="drift-bar">
+                            <div class="drift-fill ${cls}" id="driftFill-${p.id}" style="height: ${d}%"></div>
+                        </div>
+                        <div class="drift-value" id="driftVal-${p.id}">${d}%</div>
+                        <div class="drift-label">${p.name.split(' ')[0]}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderRouting() {
+            const list = document.getElementById('routingList');
+            const totalCalls = models.reduce((s, m) => s + m.calls, 0) || 1;
+            list.innerHTML = models.map(m => {
+                const pct = (m.calls / totalCalls) * 100;
+                return `
+                    <div class="routing-row">
+                        <div class="routing-row-content">
+                            <div class="routing-model">${m.name}</div>
+                            <div class="routing-cost">${m.role} · $${m.cost.toFixed(4)}/call</div>
+                        </div>
+                        <div class="routing-usage">
+                            <div class="routing-bar-wrap">
+                                <div class="routing-bar" style="width: ${pct}%"></div>
+                            </div>
+                            <div class="routing-count">${m.calls}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderExceptions() {
+            const wrap = document.getElementById('exceptionBars');
+            const max = Math.max(...exceptionTypes.map(e => e.count), 1);
+            wrap.innerHTML = exceptionTypes.map(e => {
+                const pct = (e.count / max) * 100;
+                return `
+                    <div class="exception-row">
+                        <span class="exception-name">${e.name}</span>
+                        <div class="exception-bar-wrap">
+                            <div class="exception-bar ${e.severity}" style="width: ${pct}%"></div>
+                        </div>
+                        <span class="exception-count">${e.count}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCostBars() {
+            const wrap = document.getElementById('costBars');
+            wrap.innerHTML = Array.from({length: 10}, (_, i) =>
+                `<div class="cost-bar" id="costBar-${i}"></div>`
+            ).join('');
+        }
+
+        function toggleOrch() {
+            if (isRunning) {
+                pauseOrch();
+            } else {
+                startOrch();
+            }
+        }
+
+        function startOrch() {
+            const overlay = document.getElementById('processingOverlay');
+            const bar = document.getElementById('processingBar');
+            const stage = document.getElementById('processingStage');
+            overlay.classList.add('active');
+
+            const stages = [
+                'Loading worker pool...',
+                'Connecting to portal sessions...',
+                'Warming up model routes...',
+                'Loading PO docs...',
+                'Calibrating drift detector...',
+                'Spinning up retry queue...',
+                'Orchestrator online.'
+            ];
+
+            let progress = 0;
+            let stageIdx = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 16 + 8;
+                if (progress > 100) progress = 100;
+                bar.style.width = progress + '%';
+
+                const newStage = Math.floor((progress / 100) * stages.length);
+                if (newStage !== stageIdx && newStage < stages.length) {
+                    stageIdx = newStage;
+                    stage.textContent = stages[stageIdx];
+                }
+
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        overlay.classList.remove('active');
+                        beginOrch();
+                    }, 300);
+                }
+            }, 80);
+        }
+
+        function beginOrch() {
+            isRunning = true;
+            document.getElementById('startIcon').textContent = '⏸️';
+            document.getElementById('startText').textContent = 'Pause';
+            document.getElementById('startBtn').classList.add('active');
+
+            // Start all portals on a stagger
+            portals.forEach((p, i) => {
+                setTimeout(() => {
+                    if (isRunning) {
+                        portalState[p.id].status = 'running';
+                        portalState[p.id].startedAt = Date.now();
+                        addEvent(p.id, 'info', `Worker assigned · session established`);
+                    }
+                }, i * 350);
+            });
+
+            orchTimer = setInterval(tick, 800);
+            showToast('Orchestrator started', 'All 8 portals scheduled');
+        }
+
+        function pauseOrch() {
+            isRunning = false;
+            if (orchTimer) clearInterval(orchTimer);
+            document.getElementById('startIcon').textContent = '▶️';
+            document.getElementById('startText').textContent = 'Resume';
+            document.getElementById('startBtn').classList.remove('active');
+            showToast('Paused', 'Workers idle');
+        }
+
+        function tick() {
+            portals.forEach(p => {
+                const s = portalState[p.id];
+                if (s.status === 'idle' || s.status === 'success' || s.status === 'blocked') return;
+
+                // Random retry / drift event
+                if (Math.random() < 0.06 && s.status === 'running') {
+                    triggerException(p);
+                    return;
+                }
+
+                if (s.status === 'retrying') {
+                    if (Math.random() < 0.7) {
+                        s.status = 'running';
+                        updatePortalCard(p);
+                        addEvent(p.id, 'success', 'Retry succeeded · resuming workflow');
+                        totalAuto++;
+                    }
+                    return;
+                }
+
+                // Advance step
+                s.stepIdx++;
+                if (s.stepIdx >= stepSeq.length) {
+                    s.status = 'success';
+                    s.processed = true;
+                    totalCompleted++;
+                    totalSpend += p.amount;
+                    addEvent(p.id, 'success', `PO ${p.po} confirmed · £${p.amount} processed`);
+                    updatePortalCard(p);
+                    return;
+                }
+
+                updatePortalCard(p);
+
+                // Model usage
+                const m = models[Math.floor(Math.random() * models.length)];
+                m.calls++;
+                cost += m.cost;
+                tokensIn += Math.floor(400 + Math.random() * 1200);
+                tokensOut += Math.floor(80 + Math.random() * 200);
+
+                if (Math.random() < 0.3) {
+                    addEvent(p.id, 'info', `${stepSeq[s.stepIdx]} · ${m.name}`);
+                }
+
+                // Random drift bump
+                if (Math.random() < 0.15) {
+                    s.drift = Math.min(95, s.drift + Math.floor(Math.random() * 8));
+                    updateDriftBar(p.id);
+                    if (s.drift > 70) {
+                        addEvent(p.id, 'warn', `Drift ${s.drift}% · re-anchoring selectors`);
+                        exceptionTypes[0].count++;
+                        totalAuto++;
+                    }
+                }
+            });
+
+            updateTopStats();
+            renderRouting();
+            renderExceptions();
+            updateCost();
+        }
+
+        function triggerException(p) {
+            const s = portalState[p.id];
+            const exTypes = [
+                { idx: 1, name: 'captcha challenge',  severity: 'escalated', auto: false },
+                { idx: 2, name: 'login expired',      severity: 'auto',      auto: true  },
+                { idx: 3, name: 'popup modal',        severity: 'auto',      auto: true  },
+                { idx: 4, name: 'rate-limit',         severity: 'auto',      auto: true  },
+                { idx: 0, name: 'layout drift',       severity: 'auto',      auto: true  }
+            ];
+            const ex = exTypes[Math.floor(Math.random() * exTypes.length)];
+
+            exceptionTypes[ex.idx].count++;
+            s.retries++;
+            totalRetries++;
+
+            if (ex.auto) {
+                s.status = 'retrying';
+                addEvent(p.id, 'warn', `${ex.name} detected · auto-recovery #${s.retries}`);
+            } else {
+                s.status = 'blocked';
+                totalEscalated++;
+                addEvent(p.id, 'danger', `${ex.name} · escalated to ops queue`);
+            }
+            updatePortalCard(p);
+        }
+
+        function updatePortalCard(p) {
+            const s = portalState[p.id];
+            const card = document.getElementById(`portal-${p.id}`);
+            card.className = 'portal-card ' + s.status;
+
+            const statusEl = document.getElementById(`status-${p.id}`);
+            statusEl.className = 'portal-status status-' + s.status;
+            statusEl.textContent = s.status;
+
+            document.getElementById(`step-${p.id}`).textContent =
+                s.status === 'success' ? `✓ PO ${p.po} · £${p.amount}` :
+                s.status === 'blocked' ? `⚠ PO ${p.po} · ops queue` :
+                s.status === 'retrying' ? `↻ retrying...` :
+                stepSeq[s.stepIdx] || stepSeq[0];
+
+            const pct = s.status === 'success' ? 100 :
+                        ((s.stepIdx + 1) / stepSeq.length) * 100;
+            document.getElementById(`prog-${p.id}`).style.width = pct + '%';
+
+            document.getElementById(`retries-${p.id}`).textContent = s.retries;
+
+            if (s.startedAt) {
+                const secs = Math.floor((Date.now() - s.startedAt) / 1000);
+                document.getElementById(`time-${p.id}`).textContent = secs + 's';
+            }
+        }
+
+        function updateDriftBar(id) {
+            const d = portalState[id].drift;
+            const fill = document.getElementById(`driftFill-${id}`);
+            fill.style.height = d + '%';
+            fill.className = 'drift-fill ' + (d > 70 ? 'danger' : d > 40 ? 'warn' : '');
+            document.getElementById(`driftVal-${id}`).textContent = d + '%';
+            document.getElementById(`drift-${id}`).textContent = d + '%';
+        }
+
+        function updateTopStats() {
+            const successPct = portals.length > 0
+                ? Math.round((totalCompleted / portals.length) * 100)
+                : 0;
+            document.getElementById('successRate').textContent = totalCompleted > 0 ? successPct + '%' : '—';
+            document.getElementById('successSub').textContent = `${totalCompleted}/${portals.length} POs done`;
+
+            document.getElementById('spendValue').textContent = '£' + totalSpend.toLocaleString();
+
+            const avg = totalCompleted > 0
+                ? (totalRetries / Math.max(1, totalCompleted)).toFixed(1)
+                : '—';
+            document.getElementById('retryAvg').textContent = totalRetries > 0 ? avg : '—';
+
+            document.getElementById('autoRes').textContent = totalAuto > 0 ? totalAuto : '—';
+            document.getElementById('escalated').textContent = totalEscalated;
+
+            const activeCount = portals.filter(p =>
+                ['running', 'retrying'].includes(portalState[p.id].status)
+            ).length;
+            document.getElementById('portalCount').textContent = `8 portals · ${activeCount} active`;
+        }
+
+        function updateCost() {
+            document.getElementById('costValue').textContent = '$' + cost.toFixed(3);
+            document.getElementById('tokensIn').textContent = 'tokens in: ' + tokensIn.toLocaleString();
+            document.getElementById('tokensOut').textContent = 'tokens out: ' + tokensOut.toLocaleString();
+
+            const activeBars = Math.min(10, Math.floor(cost / 0.05));
+            for (let i = 0; i < 10; i++) {
+                const bar = document.getElementById(`costBar-${i}`);
+                if (bar) bar.classList.toggle('active', i < activeBars);
+            }
+        }
+
+        function addEvent(portalId, type, msg) {
+            const stream = document.getElementById('eventStream');
+            if (totalEvents === 0) stream.innerHTML = '';
+
+            totalEvents++;
+            const portal = portals.find(p => p.id === portalId);
+            const now = new Date();
+            const time = `${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+
+            const item = document.createElement('div');
+            item.className = 'event-item ' + type;
+            item.innerHTML = `
+                <span class="event-time">${time}</span>
+                <span class="event-portal">${portal.name}</span>
+                <span class="event-message">${msg}</span>
+            `;
+            stream.insertBefore(item, stream.firstChild);
+
+            while (stream.children.length > 25) stream.removeChild(stream.lastChild);
+            document.getElementById('eventCount').textContent = `${totalEvents} events`;
+        }
+
+        function injectChaos() {
+            // Random portal gets a drift spike
+            const p = portals[Math.floor(Math.random() * portals.length)];
+            portalState[p.id].drift = 75 + Math.floor(Math.random() * 20);
+            updateDriftBar(p.id);
+            addEvent(p.id, 'warn', `[chaos] DOM mutation detected · drift ${portalState[p.id].drift}%`);
+            exceptionTypes[0].count++;
+            totalAuto++;
+            renderExceptions();
+            updateTopStats();
+            showToast('⚡ Chaos injected', `${p.name} layout drifted — watch it recover`);
+        }
+
+        function resetOrch() {
+            if (orchTimer) clearInterval(orchTimer);
+            isRunning = false;
+            totalSpend = 0;
+            totalEvents = 0;
+            totalAuto = 0;
+            totalEscalated = 0;
+            totalRetries = 0;
+            totalCompleted = 0;
+            tokensIn = 0;
+            tokensOut = 0;
+            cost = 0;
+
+            portals.forEach(p => {
+                portalState[p.id] = {
+                    status: 'idle',
+                    stepIdx: 0,
+                    retries: 0,
+                    drift: Math.floor(Math.random() * 25),
+                    processed: false,
+                    startedAt: null
+                };
+            });
+
+            models.forEach(m => m.calls = 0);
+            exceptionTypes.forEach(e => e.count = 0);
+
+            document.getElementById('startIcon').textContent = '▶️';
+            document.getElementById('startText').textContent = 'Start Orchestrator';
+            document.getElementById('startBtn').classList.remove('active');
+
+            renderPortalGrid();
+            renderDriftBars();
+            renderRouting();
+            renderExceptions();
+            updateTopStats();
+            updateCost();
+
+            document.getElementById('eventStream').innerHTML = `
+                <div style="color: var(--text-muted); font-size: 0.8rem; text-align: center; padding: 1.5rem;">
+                    Start the orchestrator to see live events
+                </div>
+            `;
+            document.getElementById('eventCount').textContent = '0 events';
+
+            showToast('Reset', 'All workers back to idle');
+        }
+
+        function showToast(title, message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastTitle').textContent = title;
+            document.getElementById('toastMessage').textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        init();
+    </script>
+</body>
+</html>
